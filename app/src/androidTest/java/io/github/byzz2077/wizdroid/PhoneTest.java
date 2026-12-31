@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
@@ -104,7 +105,20 @@ public class PhoneTest {
     }
 
     private void click(String name) {
-        find(id(name)).click();
+        tap(id(name));
+    }
+
+    /** Lists are filled again when results come in, which can happen between finding a row and tapping it. */
+    private void tap(BySelector selector) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                find(selector).click();
+                return;
+            } catch (StaleObjectException e) {
+                if (attempt == 5) throw e;
+                SystemClock.sleep(200);
+            }
+        }
     }
 
     private void rescan() {
@@ -140,7 +154,7 @@ public class PhoneTest {
 
         click("tab_browse");
         click("browse_folders");
-        find(By.text("Files").res(PACKAGE, "name")).click();
+        tap(By.text("Files").res(PACKAGE, "name"));
         find(By.text("DCIM"));
         shot("5-folders");
         find(By.text("DCIM").res(PACKAGE, "name")).longClick();
@@ -155,20 +169,21 @@ public class PhoneTest {
         click("tab_browse");
         click("browse_types");
         shot("6-types");
-        find(By.text(context.getResources().getStringArray(R.array.type_names)[2])).click();
+        tap(By.text(context.getResources().getStringArray(R.array.type_names)[2]));
         assertNotNull(find(By.textEndsWith(".flac")));
         click("filter");
         find(id("show_matches"));
         shot("7-filter");
-        find(By.text(context.getString(R.string.reset))).click();
+        tap(By.text(context.getString(R.string.reset)));
         find(id("show_matches"));
         SystemClock.sleep(500);
         click("show_matches");
         find(By.text("Holiday.mp4"));
         shot("8-files");
         find(id("search")).setText("conce");
-        find(By.text("Concert.mkv")).click();
-        find(id("action_show")).click();
+        assertTrue(device.wait(Until.gone(By.text("Holiday.mp4")), TIMEOUT));
+        tap(By.text("Concert.mkv"));
+        tap(id("action_show"));
         find(id("map"));
         assertEquals("Concert.mkv", find(id("detail_name")).getText());
         shot("9-on-map");
@@ -182,12 +197,12 @@ public class PhoneTest {
         rescan();
         click("tab_browse");
         click("browse_files");
-        find(By.text("delete-me.zip")).click();
+        tap(By.text("delete-me.zip"));
         click("action_delete");
         shot("10-confirm");
         click("cancel");
         assertTrue(device.wait(Until.gone(id("confirm")), TIMEOUT));
-        find(By.text("delete-me.zip")).click();
+        tap(By.text("delete-me.zip"));
         click("action_delete");
         click("confirm");
         find(id("snack_action"));
@@ -198,7 +213,7 @@ public class PhoneTest {
         SystemClock.sleep(7000);
         assertTrue("Deleted although it was undone", file.exists());
 
-        find(By.text("delete-me.zip")).click();
+        tap(By.text("delete-me.zip"));
         click("action_delete");
         click("confirm");
         assertTrue("Still listed", device.wait(Until.gone(By.text("delete-me.zip")), TIMEOUT));
@@ -217,7 +232,7 @@ public class PhoneTest {
         rescan();
         click("tab_clean");
         shot("12-clean-up");
-        find(By.text(context.getString(R.string.duplicates))).click();
+        tap(By.text(context.getString(R.string.duplicates)));
         find(By.text("twin.pdf"));
         shot("13-duplicates");
         click("delete_all");
@@ -237,7 +252,7 @@ public class PhoneTest {
         click("range_last");
         find(By.text("Movies"));
         shot("14-growth");
-        find(By.text("Movies")).click();
+        tap(By.text("Movies"));
         assertEquals("Movies", find(id("detail_name")).getText());
         shot("15-growth-map");
         assertTrue(file.delete());
@@ -249,7 +264,7 @@ public class PhoneTest {
         launch();
         rescan();
         click("tab_clean");
-        find(By.text(context.getString(R.string.app_caches))).click();
+        tap(By.text(context.getString(R.string.app_caches)));
         shot("16-caches");
         if (Platform.clearAllCaches(context) == null) return;
         click("clear_all_caches");
