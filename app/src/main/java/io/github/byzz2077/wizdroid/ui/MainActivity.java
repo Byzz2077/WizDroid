@@ -1,5 +1,6 @@
 package io.github.byzz2077.wizdroid.ui;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -296,6 +297,7 @@ public final class MainActivity extends Activity implements TreemapView.Listener
 
     /** Used before Android 13 only. Later versions go through {@link BackHandler}. */
     @Override
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (canGoBack()) goBack(); else super.onBackPressed();
