@@ -46,8 +46,11 @@ public final class MainActivity extends Activity implements TreemapView.Listener
     private static final String SHOW_FREE = "show_free";
     private static final String SKIP_APP_SIZES = "skip_app_sizes";
 
+    /** Shared by all instances, because work can outlive the one that asked for it. */
+    private static final ExecutorService BACKGROUND = Executors.newSingleThreadExecutor();
+
     private final ScanStore store = ScanStore.get();
-    private final ExecutorService background = Executors.newSingleThreadExecutor();
+    private final Runnable scanListener = this::update;
     private final NodeAdapter folderRows = new NodeAdapter(false);
     private final NodeAdapter fileRows = new NodeAdapter(true);
     private final TypeAdapter typeRows = new TypeAdapter();
@@ -135,7 +138,7 @@ public final class MainActivity extends Activity implements TreemapView.Listener
     @Override
     protected void onResume() {
         super.onResume();
-        store.setListener(this::update);
+        store.setListener(scanListener);
         if (visitedApp != null && tree != null) measureVisitedApp();
         update();
     }
@@ -143,13 +146,7 @@ public final class MainActivity extends Activity implements TreemapView.Listener
     @Override
     protected void onPause() {
         super.onPause();
-        store.setListener(null);
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        background.shutdown();
+        store.removeListener(scanListener);
     }
 
     /** Shows whatever fits the moment: setup, progress, a failure, or the result. */
@@ -367,9 +364,9 @@ public final class MainActivity extends Activity implements TreemapView.Listener
     private void delete(Node node) {
         StorageTree source = tree;
         File file = new File(node.path());
-        background.execute(() -> {
+        BACKGROUND.execute(() -> {
             boolean gone = FileActions.delete(file);
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (source != tree) return;
                 if (gone) {
                     leave(node);
@@ -403,9 +400,9 @@ public final class MainActivity extends Activity implements TreemapView.Listener
         Node app = visitedApp;
         StorageTree source = tree;
         visitedApp = null;
-        background.execute(() -> {
+        BACKGROUND.execute(() -> {
             Node fresh = new PhoneScanner(this).measure(app.packageName);
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (source != tree || app.parent == null) return;
                 if (fresh != null && StorageTree.isUnchanged(app, fresh)) return;
                 boolean wasSelected = selected != null && selected.isInside(app);
@@ -431,12 +428,12 @@ public final class MainActivity extends Activity implements TreemapView.Listener
         Button filter = findViewById(R.id.type_filter);
         show(R.id.type_filter, type != null);
         if (type != null) filter.setText(getString(R.string.active_filter, TypeAdapter.name(this, type)));
-        background.execute(() -> {
+        BACKGROUND.execute(() -> {
             List<Node> found;
             synchronized (source) {
                 found = source.largestFiles(LARGEST_FILES, type, name);
             }
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (query == fileQuery) fileRows.set(found, found.isEmpty() ? 1 : found.get(0).size);
             });
         });
@@ -479,6 +476,13 @@ public final class MainActivity extends Activity implements TreemapView.Listener
                 .setPositiveButton(R.string.source_code, (dialog, button) -> startActivity(
                         new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url)))))
                 .show();
+    }
+
+    /** Runs on the main thread, unless this screen is gone by then. */
+    private void onScreen(Runnable action) {
+        runOnUiThread(() -> {
+            if (!isDestroyed()) action.run();
+        });
     }
 
     private void show(int id, boolean visible) {

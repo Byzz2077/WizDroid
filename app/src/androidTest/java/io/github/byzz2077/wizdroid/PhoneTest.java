@@ -141,6 +141,15 @@ public class PhoneTest {
     }
 
     @Test
+    public void startingOverWhileBusyDoesNotCrash() {
+        for (int i = 0; i < 6; i++) {
+            launch();
+            find(id("tab_files")).click();
+        }
+        find(By.text("Holiday.mp4"));
+    }
+
+    @Test
     public void deletingAFileRemovesItEverywhere() throws Exception {
         File file = new File(storage, "Download/delete-me.zip");
         write(file, 700);

@@ -3,7 +3,9 @@ package io.github.byzz2077.wizdroid.scan;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ProviderInfo;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -66,11 +68,14 @@ public final class PhoneScanner {
             for (ApplicationInfo info : installed) sizes.add(pool.submit(() -> measure(info)));
 
             Node shared = files.scan(Node.mount(context.getString(R.string.files), storage));
+            String mediaService = mediaService();
+            long sharedSize = shared.size;
             List<Node> apps = new ArrayList<>();
             List<Node> systemApps = new ArrayList<>();
             for (int i = 0; i < sizes.size(); i++) {
                 Node app = get(sizes.get(i));
                 if (app == null) continue;
+                if (app.packageName.equals(mediaService)) leaveOutSharedFiles(app, sharedSize);
                 moveMedia(shared, app);
                 if (app.size > 0) (isSystem(installed.get(i)) ? systemApps : apps).add(app);
             }
@@ -107,6 +112,18 @@ public final class PhoneScanner {
 
     private void addPart(Node app, int name, FileType type, long size) {
         if (size > 0) app.add(Node.appPart(context.getString(name), type, size));
+    }
+
+    /** The package that manages shared files for everyone. */
+    private String mediaService() {
+        ProviderInfo provider = packages.resolveContentProvider(MediaStore.AUTHORITY, 0);
+        return provider == null ? null : provider.packageName;
+    }
+
+    /** Older versions of Android report all shared files as data of the service that manages them. */
+    private void leaveOutSharedFiles(Node service, long sharedSize) {
+        Node data = service.find(context.getString(R.string.app_data));
+        if (data != null && data.size >= sharedSize) data.resize(data.size - sharedSize);
     }
 
     /** Android/media/(package) is readable, so its files are shown one by one inside the app. */

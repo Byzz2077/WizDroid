@@ -47,9 +47,14 @@ public final class ScanStore {
         return running == null ? 0 : running.files.bytes.get();
     }
 
-    /** Called whenever a scan starts or ends. */
+    /** Called whenever a scan starts or ends. A new listener takes the place of the one before. */
     public void setListener(Runnable listener) {
         this.listener = listener;
+    }
+
+    /** Does nothing when another listener has taken over already. */
+    public void removeListener(Runnable listener) {
+        if (this.listener == listener) this.listener = null;
     }
 
     public void start(Context context) {
