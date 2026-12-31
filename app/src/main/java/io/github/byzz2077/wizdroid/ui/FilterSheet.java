@@ -58,7 +58,9 @@ final class FilterSheet extends LinearLayout {
             filter.clear();
             host.sheet().show(new FilterSheet(host, filter, onShow), true, null);
         });
-        show = Ui.button(host, "", Ui.BLUE, Ui.ON_BLUE, () -> {
+        // Buttons get their width from their label, so this one starts with about the longest it can have.
+        String widest = host.getString(R.string.show_matches, 9999, Sizes.format(99_900_000_000L));
+        show = Ui.button(host, widest, Ui.BLUE, Ui.ON_BLUE, () -> {
             host.sheet().close();
             onShow.run();
         });

@@ -2,8 +2,10 @@ package io.github.byzz2077.wizdroid.ui;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.GestureDetector;
@@ -41,6 +43,9 @@ final class TreemapView extends View {
     }
 
     private static final double MAX_ZOOM = 60;
+    /** Largest side of an app icon, in dp. */
+    private static final int MAX_ICON = 30;
+    private static final float[] TEXT_SCALES = {1, 0.9f, 0.8f};
     private static final int[] FRAMES = {0xFF202025, 0xFF2C2C33, 0xFF383840, 0xFF44444D};
 
     /** A block that is only there during a transition, with where it goes. */
@@ -64,6 +69,10 @@ final class TreemapView extends View {
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint nameText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint sizeText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final RectF area = new RectF();
+    private final float textSize = 12 * getResources().getDisplayMetrics().scaledDensity;
+    private final AppIcons icons;
     private final GestureDetector taps;
     private final ScaleGestureDetector pinch;
     private final OverScroller scroller;
@@ -93,12 +102,12 @@ final class TreemapView extends View {
         style.margin = 4 * dp;
         outline.setStyle(Paint.Style.STROKE);
         android.graphics.Typeface font = Ui.text(context, 12, Ui.INK, Ui.REGULAR).getTypeface();
-        float size = 12 * getResources().getDisplayMetrics().scaledDensity;
         nameText.setTypeface(Fonts.of(font, Ui.BOLD));
-        nameText.setTextSize(size);
+        nameText.setTextSize(textSize);
         nameText.setColor(0xFFFFFFFF);
         sizeText.setTypeface(font);
-        sizeText.setTextSize(size);
+        sizeText.setTextSize(textSize);
+        icons = new AppIcons(context, Math.round(MAX_ICON * dp), this::invalidate);
         scroller = new OverScroller(context);
 
         taps = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -374,10 +383,10 @@ final class TreemapView extends View {
         if (alpha > 0) {
             for (Treemap.Cell cell : layout.cells) {
                 if (cell.framed || cell.node.kind == Node.Kind.FILE || cell.node.kind == Node.Kind.SPACE) {
-                    drawName(canvas, cell, alpha);
+                    drawLabel(canvas, cell, alpha);
                 }
             }
-            for (Treemap.Cell cell : layout.plainApps) drawName(canvas, cell, alpha);
+            for (Treemap.Cell cell : layout.plainApps) drawLabel(canvas, cell, alpha);
         }
         for (Node node : picked) drawOutline(canvas, node, Ui.SKY);
         if (selected != null && selected != root) drawOutline(canvas, selected, 0xFFFFFFFF);
@@ -409,35 +418,113 @@ final class TreemapView extends View {
         }
     }
 
-    private void drawName(Canvas canvas, Treemap.Cell cell, int alpha) {
+    // Names are only shown when they fit as a whole. A few letters and three dots say less than the icon
+    // of an app or the size of a file.
+
+    private void drawLabel(Canvas canvas, Treemap.Cell cell, int alpha) {
         toScreen(cell, box);
         float x = (float) box[0];
         float y = (float) box[1];
         float right = x + (float) box[2];
         float bottom = y + (float) box[3];
-        boolean framed = cell.framed;
         if (right < 0 || bottom < 0 || x > getWidth() || y > getHeight()) return;
-        if (box[2] < (framed || cell.node.kind == Node.Kind.APP ? 38 : 56) * dp) return;
-        if (box[3] < (framed ? 17 : 22) * dp) return;
-        // Names stay readable while their folder is partly off screen.
-        float left = Math.max(x, 0) + (framed ? 9 : 7) * dp;
-        float room = right - left - 6 * dp;
-        String name = TextUtils.ellipsize(cell.node.name, nameText, room, TextUtils.TruncateAt.END).toString();
-        if (name.length() < Math.min(3, cell.node.name.length())) return;
-        float baseline = y + (framed ? 15 : 16) * dp;
         nameText.setAlpha(alpha);
-        if (framed) nameText.clearShadowLayer(); else nameText.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);
-        canvas.drawText(name, left, baseline, nameText);
-        String size = Sizes.format(cell.node.size);
-        float width = sizeText.measureText(size);
-        sizeText.setColor(framed ? 0xFFB4B4BE : 0xD8FFFFFF);
+        sizeText.setColor(cell.framed ? 0xFFB4B4BE : 0xD8FFFFFF);
         sizeText.setAlpha(sizeText.getAlpha() * alpha / 255);
-        if (framed) {
-            float after = left + nameText.measureText(name) + 7 * dp;
-            if (after + width <= right - 6 * dp) canvas.drawText(size, after, baseline, sizeText);
-        } else if (box[3] > 37 * dp && width <= room) {
-            canvas.drawText(size, left, baseline + 15 * dp, sizeText);
+        picture.setAlpha(alpha);
+        if (cell.framed) {
+            nameText.clearShadowLayer();
+            drawFrameLabel(canvas, cell.node, Math.max(x, 0) + 9 * dp, y, right - 6 * dp);
+            return;
         }
+        nameText.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);
+        if (cell.node.kind == Node.Kind.APP) drawAppLabel(canvas, cell.node, x, y, right, bottom);
+        else drawBlockLabel(canvas, cell.node, x, y, right, bottom);
+    }
+
+    /** One line at the top of a frame: icon, name and size, as far as there is room. */
+    private void drawFrameLabel(Canvas canvas, Node node, float left, float top, float right) {
+        float baseline = top + 15 * dp;
+        Bitmap icon = node.kind == Node.Kind.APP ? icons.get(node.packageName) : null;
+        float iconRoom = icon == null ? 0 : 18 * dp;
+        String name = node.name;
+        if (!fits(name, right - left - iconRoom)) {
+            if (icon != null && fits(name, right - left)) {
+                icon = null;
+                iconRoom = 0;
+            } else {
+                name = TextUtils.ellipsize(name, nameText, right - left - iconRoom, TextUtils.TruncateAt.END)
+                        .toString();
+                if (icon != null && name.length() < 5) name = "";
+            }
+        }
+        if (icon != null) {
+            drawIcon(canvas, icon, left, top + 4 * dp, 14 * dp);
+            left += iconRoom;
+        }
+        canvas.drawText(name, left, baseline, nameText);
+        if (!name.equals(node.name)) return;
+        String size = Sizes.format(node.size);
+        float after = left + nameText.measureText(name) + 7 * dp;
+        if (after + sizeText.measureText(size) <= right) canvas.drawText(size, after, baseline, sizeText);
+    }
+
+    /** The icon in the middle of an app, with its name below. */
+    private void drawAppLabel(Canvas canvas, Node node, float left, float top, float right, float bottom) {
+        float side = Math.min(right - left, bottom - top);
+        if (side < 17 * dp) return;
+        float icon = Math.min(MAX_ICON * dp, side * 0.62f);
+        boolean named = bottom - top >= icon + 19 * dp && fits(node.name, right - left - 6 * dp);
+        float x = (left + right - icon) / 2;
+        float y = (top + bottom - icon - (named ? 15 * dp : 0)) / 2;
+        Bitmap image = icons.get(node.packageName);
+        if (image != null) drawIcon(canvas, image, x, y, icon);
+        if (named) {
+            canvas.drawText(node.name, (left + right - nameText.measureText(node.name)) / 2,
+                    y + icon + 13 * dp, nameText);
+        }
+    }
+
+    /** Name and size of a file or a block of space, or only the size when the name is too long. */
+    private void drawBlockLabel(Canvas canvas, Node node, float left, float top, float right, float bottom) {
+        float room = right - left - 13 * dp;
+        float height = bottom - top;
+        if (room < 26 * dp || height < 22 * dp) return;
+        float x = Math.max(left, 0) + 7 * dp;
+        float y = top + 16 * dp;
+        String[] lines = {node.name};
+        if (!fits(node.name, room)) {
+            int space = node.name.indexOf(' ');
+            boolean wrapped = space > 0 && height >= 36 * dp
+                    && fits(longer(node.name.substring(0, space), node.name.substring(space + 1)), room);
+            lines = wrapped ? new String[] {node.name.substring(0, space), node.name.substring(space + 1)}
+                    : new String[0];
+        }
+        for (String line : lines) {
+            canvas.drawText(line, x, y, nameText);
+            y += 15 * dp;
+        }
+        String size = Sizes.format(node.size);
+        if (y + 4 * dp <= bottom && sizeText.measureText(size) <= room) canvas.drawText(size, x, y, sizeText);
+    }
+
+    private String longer(String a, String b) {
+        nameText.setTextSize(textSize);
+        return nameText.measureText(a) > nameText.measureText(b) ? a : b;
+    }
+
+    /** Sets the largest text size at which a name fits. Returns false if it does not even fit when small. */
+    private boolean fits(String name, float room) {
+        for (float scale : TEXT_SCALES) {
+            nameText.setTextSize(textSize * scale);
+            if (nameText.measureText(name) <= room) return true;
+        }
+        return false;
+    }
+
+    private void drawIcon(Canvas canvas, Bitmap icon, float x, float y, float side) {
+        area.set(x, y, x + side, y + side);
+        canvas.drawBitmap(icon, null, area, picture);
     }
 
     private void drawOutline(Canvas canvas, Node node, int color) {

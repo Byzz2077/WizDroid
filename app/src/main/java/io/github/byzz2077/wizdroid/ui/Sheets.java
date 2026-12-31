@@ -28,13 +28,16 @@ final class Sheets {
         return heading;
     }
 
-    /** Buttons of equal width next to each other. */
-    static LinearLayout buttons(Context context, View... buttons) {
+    /** Buttons next to each other that share the width according to the length of their labels. */
+    static LinearLayout buttons(Context context, TextView... buttons) {
         LinearLayout row = Ui.row(context);
-        for (View button : buttons) {
-            LinearLayout.LayoutParams params = Ui.stretch();
+        for (TextView button : buttons) {
+            button.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(0, Ui.dp(context, 52), button.getMeasuredWidth());
             if (row.getChildCount() > 0) params.leftMargin = Ui.dp(context, 9);
             row.addView(button, params);
+            Fonts.shrinkToFit(button);
         }
         return row;
     }
@@ -122,7 +125,7 @@ final class Sheets {
     }
 
     private static LinearLayout actions(MainActivity host, Node node) {
-        java.util.List<View> buttons = new java.util.ArrayList<>();
+        java.util.List<TextView> buttons = new java.util.ArrayList<>();
         Node cache = node.kind == Node.Kind.APP ? cacheOf(node) : null;
         if (cache != null) {
             buttons.add(action(host, R.id.action_clear_cache, R.string.clear_cache, Ui.BLUE, Ui.ON_BLUE,
@@ -157,7 +160,7 @@ final class Sheets {
             buttons.add(action(host, R.id.action_delete, R.string.delete, Ui.CONTROL, Ui.RED,
                     () -> host.confirmDelete(Collections.singletonList(node))));
         }
-        return buttons(host, buttons.toArray(new View[0]));
+        return buttons(host, buttons.toArray(new TextView[0]));
     }
 
     static Node cacheOf(Node app) {
