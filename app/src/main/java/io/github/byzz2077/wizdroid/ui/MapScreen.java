@@ -191,16 +191,15 @@ final class MapScreen extends LinearLayout implements TreemapView.Listener {
         host.showDetails(node, false, () -> map.select(null));
         // After the sheet, because replacing one clears the selection that belonged to it.
         map.select(node);
-        host.sheet().post(() -> host.sheet().post(() -> {
-            if (!host.sheet().isOpen()) return;
+        host.sheet().whenLaidOut(() -> {
             int[] place = new int[2];
             frame.getLocationInWindow(place);
             float top = place[1] - frame.getTranslationY();
             host.sheet().getLocationInWindow(place);
             float limit = place[1] + host.sheet().getHeight() - host.sheet().coveredHeight() - dp(12);
             float bottom = top + map.bottomOf(node);
-            if (bottom > limit) lift(limit - bottom);
-        }));
+            lift(Math.min(0, limit - bottom));
+        });
     }
 
     void lift(float offset) {

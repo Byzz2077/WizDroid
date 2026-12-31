@@ -6,6 +6,7 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewTreeObserver;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -92,10 +93,9 @@ final class BottomSheet extends FrameLayout {
         panel.animate().cancel();
         panel.setVisibility(VISIBLE);
         if (!wasOpen) {
-            // Starts below the screen. The height is only known after the next layout.
+            // Starts below the screen.
             panel.setTranslationY(getHeight());
-            panel.post(() -> {
-                if (!open) return;
+            whenLaidOut(() -> {
                 panel.setTranslationY(panel.getHeight() + Ui.dp(getContext(), 30));
                 settle();
             });
@@ -103,6 +103,20 @@ final class BottomSheet extends FrameLayout {
             settle();
         }
         onChanged.run();
+    }
+
+    /** Runs once the height of the current contents is known, unless the sheet is closed by then. */
+    void whenLaidOut(Runnable action) {
+        ViewTreeObserver observer = panel.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                panel.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (open) action.run();
+                return true;
+            }
+        });
+        panel.requestLayout();
     }
 
     private void settle() {
