@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
     private static final int CLEAN = 2;
     private static final int GROWTH = 3;
     private static final int CLEAR_CACHES = 1;
+    private static final String PREVIEWS = "previews";
     private static final String SHOW_FREE = "show_free";
     private static final String SKIP_APP_SIZES = "skip_app_sizes";
     private static final String DAILY = "daily_scan";
@@ -107,6 +108,7 @@ public final class MainActivity extends Activity {
         content = (FrameLayout) findViewById(R.id.content);
         mapScreen = new MapScreen(this);
         mapScreen.map.setPicked(picked);
+        mapScreen.map.setPreviews(showsPreviews());
         browse = new BrowsePage(this);
         clean = new CleanPage(this);
         growthPage = new GrowthPage(this);
@@ -482,6 +484,10 @@ public final class MainActivity extends Activity {
         sheet.show(Sheets.menu(this), true, null);
     }
 
+    void showSettings() {
+        sheet.show(Sheets.settings(this), true, null);
+    }
+
     private void sheetChanged() {
         if (sheet == null) return;
         if (!sheet.isOpen()) mapScreen.lift(0);
@@ -605,7 +611,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    // Menu
+    // Menu and settings
 
     void rescan() {
         sheet.close();
@@ -617,6 +623,16 @@ public final class MainActivity extends Activity {
         List<Snapshot> history = history();
         return history.isEmpty() ? null
                 : getString(R.string.last_scan_at, Dates.since(this, history.get(history.size() - 1).time));
+    }
+
+    boolean showsPreviews() {
+        return preferences.getBoolean(PREVIEWS, true);
+    }
+
+    void togglePreviews() {
+        boolean show = !showsPreviews();
+        preferences.edit().putBoolean(PREVIEWS, show).apply();
+        mapScreen.map.setPreviews(show);
     }
 
     boolean showsFree() {

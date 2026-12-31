@@ -194,19 +194,34 @@ final class Sheets {
         LinearLayout rows = Ui.column(host);
         add(host, rows, true, false, R.id.rescan, R.drawable.ic_clock, 0xFF3F74CC, R.string.rescan,
                 host.lastScan(), null, host::rescan);
-        add(host, rows, false, false, R.id.show_free, R.drawable.ic_box, 0xFF55555F, R.string.show_free,
-                null, host.showsFree(), () -> {
-                    host.toggleFree();
-                    host.showMenu();
-                });
-        add(host, rows, false, false, R.id.daily, R.drawable.ic_growth, 0xFF2E9A68, R.string.daily_scan,
-                host.getString(R.string.daily_scan_text), host.scansDaily(), () -> {
-                    host.toggleDaily();
-                    host.showMenu();
-                });
+        add(host, rows, false, false, R.id.settings, R.drawable.ic_settings, 0xFF55555F, R.string.settings,
+                null, null, host::showSettings);
         add(host, rows, false, true, R.id.about, R.drawable.ic_info, 0xFF8A5CD0, R.string.about,
                 host.getString(R.string.version, BuildConfig.VERSION_NAME), null,
                 () -> host.sheet().show(about(host), true, null));
+        view.addView(rows, Ui.wide(host, 12));
+        return view;
+    }
+
+    static View settings(MainActivity host) {
+        LinearLayout view = Ui.column(host);
+        view.addView(heading(host, host.getString(R.string.settings)), Ui.wide());
+        LinearLayout rows = Ui.column(host);
+        add(host, rows, true, false, R.id.previews, R.drawable.ic_image, FileType.IMAGE.color,
+                R.string.previews, host.getString(R.string.previews_text), host.showsPreviews(), () -> {
+                    host.togglePreviews();
+                    host.showSettings();
+                });
+        add(host, rows, false, false, R.id.show_free, R.drawable.ic_box, 0xFF55555F, R.string.show_free,
+                host.getString(R.string.show_free_text), host.showsFree(), () -> {
+                    host.toggleFree();
+                    host.showSettings();
+                });
+        add(host, rows, false, true, R.id.daily, R.drawable.ic_growth, 0xFF2E9A68, R.string.daily_scan,
+                host.getString(R.string.daily_scan_text), host.scansDaily(), () -> {
+                    host.toggleDaily();
+                    host.showSettings();
+                });
         view.addView(rows, Ui.wide(host, 12));
         return view;
     }

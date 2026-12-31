@@ -48,7 +48,8 @@ final class Thumbnails {
             if (!path.equals(view.getTag())) return;
             Bitmap bitmap = CACHE.get(path);
             if (bitmap == null) {
-                bitmap = create(new File(path), file.type);
+                Bitmap created = create(new File(path), file.type, SIDE);
+                bitmap = created == null ? NONE : created;
                 CACHE.put(path, bitmap);
             }
             Bitmap loaded = bitmap;
@@ -58,13 +59,19 @@ final class Thumbnails {
         });
     }
 
-    private static Bitmap create(File file, FileType type) {
+    /** Takes a while. Returns null for a file that has no picture, or one that cannot be read. */
+    static Bitmap create(File file, FileType type, int side) {
         try {
-            Size size = new Size(SIDE, SIDE);
-            return type == FileType.VIDEO ? ThumbnailUtils.createVideoThumbnail(file, size, null)
+            Size size = new Size(side, side);
+            Bitmap bitmap = type == FileType.VIDEO ? ThumbnailUtils.createVideoThumbnail(file, size, null)
                     : ThumbnailUtils.createImageThumbnail(file, size, null);
-        } catch (IOException | RuntimeException e) {
-            return NONE;
+            // Android stops at the next size that is easy to decode, which can be a lot larger.
+            float scale = (float) side / Math.min(bitmap.getWidth(), bitmap.getHeight());
+            return scale > 0.8f ? bitmap : Bitmap.createScaledBitmap(bitmap,
+                    Math.max(1, Math.round(bitmap.getWidth() * scale)),
+                    Math.max(1, Math.round(bitmap.getHeight() * scale)), true);
+        } catch (IOException | RuntimeException | OutOfMemoryError e) {
+            return null;
         }
     }
 }

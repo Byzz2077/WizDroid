@@ -50,6 +50,8 @@
     <item name="confirm" type="id" />
     <item name="source" type="id" />
     <item name="rescan" type="id" />
+    <item name="settings" type="id" />
+    <item name="previews" type="id" />
     <item name="show_free" type="id" />
     <item name="daily" type="id" />
     <item name="about" type="id" />

@@ -7,7 +7,10 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.os.Environment;
 import android.os.SystemClock;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -34,6 +37,8 @@ import org.junit.runner.RunWith;
 public class PhoneTest {
     private static final String PACKAGE = "io.github.byzz2077.wizdroid";
     private static final long TIMEOUT = 30_000;
+    /** A colour that appears nowhere in the app. */
+    private static final int PICTURE = 0xFFFF00FF;
 
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
     private final UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
@@ -273,6 +278,60 @@ public class PhoneTest {
         device.pressBack();
     }
 
+    /** Reads the screen, since pictures on the map are nothing a test could find otherwise. */
+    @Test
+    public void photosAreShownOnTheMap() throws Exception {
+        Bitmap picture = Bitmap.createBitmap(800, 800, Bitmap.Config.ARGB_8888);
+        picture.eraseColor(PICTURE);
+        File file = new File(storage, "Pictures/Bright/bright.png");
+        file.getParentFile().mkdirs();
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+        launch();
+        rescan();
+        click("tab_browse");
+        click("browse_files");
+        find(id("search")).setText("bright");
+        tap(By.text("bright.png"));
+        click("action_show");
+        find(id("detail_name"));
+        SystemClock.sleep(2500);
+        device.pressBack();
+        assertTrue(device.wait(Until.gone(id("detail_name")), TIMEOUT));
+        shot("20-previews");
+        assertTrue("The picture is not on the map", isOnMap(PICTURE));
+
+        click("menu");
+        click("settings");
+        click("previews");
+        device.pressBack();
+        assertTrue(device.wait(Until.gone(id("previews")), TIMEOUT));
+        SystemClock.sleep(800);
+        assertFalse("The picture is still on the map", isOnMap(PICTURE));
+        click("menu");
+        click("settings");
+        click("previews");
+        device.pressBack();
+        assertTrue(file.delete());
+    }
+
+    private boolean isOnMap(int color) {
+        Bitmap screen = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot()
+                .copy(Bitmap.Config.ARGB_8888, false);
+        Rect map = find(id("map")).getVisibleBounds();
+        int found = 0;
+        for (int y = map.top; y < map.bottom; y += 4) {
+            for (int x = map.left; x < map.right; x += 4) {
+                int pixel = screen.getPixel(x, y);
+                if (Math.abs(Color.red(pixel) - Color.red(color)) < 24
+                        && Math.abs(Color.green(pixel) - Color.green(color)) < 24
+                        && Math.abs(Color.blue(pixel) - Color.blue(color)) < 24) found++;
+            }
+        }
+        return found > 200;
+    }
+
     @Test
     public void startingOverWhileBusyDoesNotCrash() {
         for (int i = 0; i < 6; i++) {
@@ -289,10 +348,17 @@ public class PhoneTest {
         launch();
         click("menu");
         shot("18-menu");
-        click("show_free");
-        SystemClock.sleep(600);
-        click("show_free");
-        SystemClock.sleep(600);
+        click("settings");
+        for (String setting : new String[] {"previews", "show_free"}) {
+            click(setting);
+            SystemClock.sleep(600);
+            click(setting);
+            SystemClock.sleep(600);
+        }
+        shot("19-settings");
+        device.pressBack();
+        assertTrue(device.wait(Until.gone(id("previews")), TIMEOUT));
+        click("menu");
         click("about");
         find(By.textContains("GPL"));
         device.pressBack();

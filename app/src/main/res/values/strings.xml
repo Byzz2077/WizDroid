@@ -184,10 +184,14 @@
         <item quantity="other">Delete %d items?</item>
     </plurals>
 
-    <!-- Menu -->
+    <!-- Menu and settings -->
     <string name="rescan">Scan again</string>
     <string name="last_scan_at">Last scan: %1$s</string>
+    <string name="settings">Settings</string>
+    <string name="previews">Previews on the map</string>
+    <string name="previews_text">Photos and videos instead of plain blocks</string>
     <string name="show_free">Show free space</string>
+    <string name="show_free_text">As a block of its own on the map</string>
     <string name="daily_scan">Daily scan</string>
     <string name="daily_scan_text">While charging, to see what grows</string>
     <string name="about">About</string>

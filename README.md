@@ -7,7 +7,8 @@ stand for file types. Apps, Android itself and free space are on the same map, s
 the full capacity of the phone.
 
 - **Map:** tap a block for details, double-tap to go into a folder, pinch to zoom. The closer you get, the
-  more names appear. Colours can also show how old files are, or what has grown.
+  more names appear. Photos and videos show previews. Colours can also show how old files are, or what
+  has grown.
 - **Browse:** the same data as lists, by folder, by file or by type, with previews, search and filters.
 - **Clean up:** app caches, exact duplicates, large files nobody has touched in a year, trash and
   installers in one place.
@@ -31,7 +32,7 @@ On first start the app asks for two permissions:
 | Usage access | Android only reveals the size of other apps to apps that have it |
 
 Once a day, while the phone is charging, WizDroid scans in the background so that Growth has something to
-compare with. This can be turned off in the menu. A saved filter can also be checked with that scan. Only
+compare with. This can be turned off in the settings. A saved filter can also be checked with that scan. Only
 then does the app ask to send notifications.
 
 If the switch for usage access is greyed out, open WizDroid's App info, tap the menu at the top right and

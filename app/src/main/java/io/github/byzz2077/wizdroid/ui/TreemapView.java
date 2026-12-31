@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -15,6 +16,7 @@ import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 import android.widget.OverScroller;
+import io.github.byzz2077.wizdroid.core.FileType;
 import io.github.byzz2077.wizdroid.core.Node;
 import io.github.byzz2077.wizdroid.core.Sizes;
 import io.github.byzz2077.wizdroid.core.Treemap;
@@ -45,6 +47,8 @@ final class TreemapView extends View {
     private static final double MAX_ZOOM = 60;
     /** Largest side of an app icon, in dp. */
     private static final int MAX_ICON = 30;
+    /** Shortest side of a block that shows a picture, in dp. */
+    private static final int MIN_PREVIEW = 22;
     private static final float[] TEXT_SCALES = {1, 0.9f, 0.8f};
     private static final int[] FRAMES = {0xFF202025, 0xFF2C2C33, 0xFF383840, 0xFF44444D};
 
@@ -71,8 +75,11 @@ final class TreemapView extends View {
     private final TextPaint sizeText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final RectF area = new RectF();
+    private final Path play = new Path();
     private final float textSize = 12 * getResources().getDisplayMetrics().scaledDensity;
     private final AppIcons icons;
+    private final MapPreviews previews = new MapPreviews(this::invalidate);
+    private boolean showPreviews;
     private final GestureDetector taps;
     private final ScaleGestureDetector pinch;
     private final OverScroller scroller;
@@ -208,6 +215,12 @@ final class TreemapView extends View {
             invalidate();
         });
         recolouring.start();
+    }
+
+    /** Shows images and videos as pictures. Only done while colours stand for file types. */
+    void setPreviews(boolean show) {
+        showPreviews = show;
+        invalidate();
     }
 
     void select(Node node) {
@@ -370,6 +383,8 @@ final class TreemapView extends View {
             blend(ghost.from, ghost.to, moved, box);
             drawCell(canvas, ghost.cell, box, ghost.color, (int) (255 * (1 - moved)));
         }
+        boolean pictures = showPreviews && colors.mode == MapColors.Mode.TYPE;
+        previews.startFrame();
         float recoloured = oldColors == null ? 1 : (float) recolouring.getAnimatedValue();
         for (Treemap.Cell cell : layout.cells) {
             int color = 0;
@@ -378,7 +393,9 @@ final class TreemapView extends View {
                 if (recoloured < 1) color = Ui.mix(oldColors.of(cell.node), color, recoloured);
             }
             drawCell(canvas, cell, toScreen(cell, box), color, 255);
+            if (pictures && Thumbnails.has(cell.node)) drawPreview(canvas, cell.node, box);
         }
+        if (previews.isFading()) postInvalidateOnAnimation();
         int alpha = (int) (255 * Math.max(0, moved * 2 - 1));
         if (alpha > 0) {
             for (Treemap.Cell cell : layout.cells) {
@@ -416,6 +433,32 @@ final class TreemapView extends View {
             float radius = Math.min(side * 0.28f, 10 * dp);
             canvas.drawRoundRect(x + gap, y + gap, right - gap, bottom - gap, radius, radius, fill);
         }
+    }
+
+    private void drawPreview(Canvas canvas, Node file, double[] at) {
+        float side = (float) Math.min(at[2], at[3]);
+        if (side < MIN_PREVIEW * dp) return;
+        float x = (float) at[0] + dp;
+        float y = (float) at[1] + dp;
+        float right = (float) (at[0] + at[2]) - dp;
+        float bottom = (float) (at[1] + at[3]) - dp;
+        if (right < 0 || bottom < 0 || x > getWidth() || y > getHeight()) return;
+        float radius = Math.min(side * 0.28f, 10 * dp);
+        if (!previews.draw(canvas, file, x, y, right, bottom, radius)) return;
+        if (file.type != FileType.VIDEO || side < 40 * dp) return;
+        // A triangle in a circle tells videos from photos.
+        float centreX = (x + right) / 2;
+        float centreY = (y + bottom) / 2;
+        float size = Math.min(16 * dp, side * 0.2f);
+        fill.setColor(0x99000000);
+        canvas.drawCircle(centreX, centreY, size, fill);
+        play.reset();
+        play.moveTo(centreX - size * 0.32f, centreY - size * 0.48f);
+        play.lineTo(centreX + size * 0.52f, centreY);
+        play.lineTo(centreX - size * 0.32f, centreY + size * 0.48f);
+        play.close();
+        fill.setColor(0xFFFFFFFF);
+        canvas.drawPath(play, fill);
     }
 
     // Names are only shown when they fit as a whole. A few letters and three dots say less than the icon
@@ -496,7 +539,10 @@ final class TreemapView extends View {
         float x = Math.max(left, 0) + 7 * dp;
         float y = top + 16 * dp;
         String[] lines = {node.name};
-        if (!fits(node.name, room)) {
+        if (showPreviews && node.type == FileType.IMAGE) {
+            // The picture says more than IMG_1234.jpg.
+            lines = new String[0];
+        } else if (!fits(node.name, room)) {
             int space = node.name.indexOf(' ');
             boolean wrapped = space > 0 && height >= 36 * dp
                     && fits(longer(node.name.substring(0, space), node.name.substring(space + 1)), room);
