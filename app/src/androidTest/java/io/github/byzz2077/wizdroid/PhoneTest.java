@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Point;
 import android.os.Environment;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -58,7 +59,7 @@ public class PhoneTest {
     private void shot(String name) {
         device.waitForIdle();
         // Lets the background painter and the folder animation finish.
-        android.os.SystemClock.sleep(900);
+        SystemClock.sleep(900);
         device.takeScreenshot(new File(shots, name + ".png"));
     }
 
@@ -95,7 +96,7 @@ public class PhoneTest {
         long before = Platform.appSize(context, context.getPackageName()).data;
         File file = new File(storage, "Android/media/" + context.getPackageName() + "/probe.bin");
         write(file, 64);
-        android.os.SystemClock.sleep(2000);
+        SystemClock.sleep(2000);
         long after = Platform.appSize(context, context.getPackageName()).data;
         assertTrue(file.delete());
         assertEquals("Growth of the data size", 0, after - before, 8 << 20);
@@ -109,7 +110,7 @@ public class PhoneTest {
 
         Point centre = map.getVisibleCenter();
         device.click(centre.x, centre.y);
-        assertFalse(find(id("detail_name")).getText().isEmpty());
+        assertFalse("Nothing is selected", find(id("detail_name")).getText().isEmpty());
         shot("2-selected");
         device.pressKeyCode(KeyEvent.KEYCODE_BACK);
 
@@ -166,8 +167,12 @@ public class PhoneTest {
         find(By.textContains("cannot be undone"));
         shot("9-confirm");
         find(By.res("android", "button1")).click();
-        assertTrue(device.wait(Until.gone(By.text("delete-me.zip")), TIMEOUT));
-        assertFalse(file.exists());
-        assertTrue(new File(storage, "Download").isDirectory());
+        for (long end = SystemClock.uptimeMillis() + TIMEOUT; file.exists() && SystemClock.uptimeMillis() < end; ) {
+            SystemClock.sleep(100);
+        }
+        assertFalse("The file is still on disk", file.exists());
+        find(id("files_page"));
+        assertTrue("The file is still listed", device.wait(Until.gone(By.text("delete-me.zip")), TIMEOUT));
+        assertTrue("The folder around it is gone", new File(storage, "Download").isDirectory());
     }
 }

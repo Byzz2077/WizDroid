@@ -367,8 +367,10 @@ public final class MainActivity extends Activity implements TreemapView.Listener
         BACKGROUND.execute(() -> {
             boolean gone = FileActions.delete(file);
             onScreen(() -> {
-                if (source != tree) return;
-                if (gone) {
+                if (source != tree) {
+                    // A scan finished meanwhile and may have seen the file.
+                    store.start(this);
+                } else if (gone) {
                     leave(node);
                     synchronized (tree) {
                         tree.removed(node);

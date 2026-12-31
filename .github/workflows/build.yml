@@ -66,7 +66,7 @@ jobs:
       - name: Explain the failure
         if: failure()
         run: |
-          grep -hE '^[0-9]+\) |Error:|Exception|INSTRUMENTATION' results/instrumentation.txt | head -6 | sed 's/^/::error::/'
+          grep -hE '^[0-9]+\) |Error|Exception|INSTRUMENTATION' results/instrumentation.txt | head -6 | sed 's/^/::error::/'
           grep -hE 'E AndroidRuntime|E WizDroid' results/logcat.txt | head -4 | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v5
         if: always()
