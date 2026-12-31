@@ -46,7 +46,7 @@
     <string name="file_types">What the colours mean</string>
     <string name="usage">%1$s of %2$s used, %3$s free</string>
     <string name="two_facts">%1$s  ·  %2$s</string>
-    <string name="hint">Tap a block for details. Double-tap to go into a folder. Pinch to zoom.</string>
+    <string name="hint">Tap for details  ·  Double-tap to go in  ·  Pinch to zoom</string>
     <string name="search">Search all files</string>
     <string name="active_filter">%1$s  ✕</string>
     <string name="no_files">No matching files</string>
@@ -71,7 +71,7 @@
 
     <string name="open_folder">Go in</string>
     <string name="open_file">Open</string>
-    <string name="select_parent">Select folder</string>
+    <string name="select_parent">Select parent</string>
     <string name="show_on_map">Show on map</string>
     <string name="delete">Delete</string>
     <string name="app_info">App info</string>

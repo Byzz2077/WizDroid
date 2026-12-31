@@ -94,7 +94,11 @@ public final class PhoneScanner {
         Platform.AppSize size = Platform.appSize(context, info.packageName);
         if (size == null) return null;
         Node app = Node.app(info.loadLabel(packages).toString(), info.packageName);
-        addPart(app, R.string.app_code, FileType.APP_CODE, size.code);
+        // Preinstalled apps live on the system partition, which "Android system" already covers. Newer
+        // versions of Android leave them out of the code size, older ones do not.
+        if (info.sourceDir != null && info.sourceDir.startsWith("/data/")) {
+            addPart(app, R.string.app_code, FileType.APP_CODE, size.code);
+        }
         addPart(app, R.string.app_data, FileType.APP_DATA, size.data - size.cache);
         addPart(app, R.string.app_cache, FileType.APP_CACHE, size.cache);
         app.finish();
