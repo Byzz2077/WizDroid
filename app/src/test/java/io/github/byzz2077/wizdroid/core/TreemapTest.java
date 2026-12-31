@@ -1,29 +1,26 @@
 package io.github.byzz2077.wizdroid.core;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.List;
 import java.util.Random;
 import org.junit.Test;
 
 public class TreemapTest {
-    private static final Treemap.Viewport WHOLE = new Treemap.Viewport(0, 0, 1);
-
-    static Node randomTree(long seed, int depth, int width) {
-        Random random = new Random(seed);
+    private static Node randomTree(long seed, int depth, int width) {
         Node root = Node.mount("root", "/root");
-        fill(root, random, depth, width);
+        fill(root, new Random(seed), depth, width);
         root.finish();
         return root;
     }
 
     private static void fill(Node folder, Random random, int depth, int width) {
-        String[] extensions = {"mp4", "jpg", "mp3", "pdf", "zip", "bin"};
         for (int i = 0; i < width; i++) {
             long size = (long) Math.exp(random.nextDouble() * 14);
-            folder.add(Node.file("file" + i + "." + extensions[random.nextInt(extensions.length)], size));
+            folder.add(Node.file("file" + i, size, size, 0));
         }
         if (depth == 0) return;
         for (int i = 0; i < 6; i++) {
@@ -50,52 +47,61 @@ public class TreemapTest {
     @Test
     public void emptyFoldersAndEmptyFilesAreHarmless() {
         Node root = Node.mount("root", "/root");
-        root.add(Node.file("empty", 0));
+        root.add(Node.file("empty", 0, 0, 0));
         root.add(Node.folder("nothing"));
         root.finish();
-        Treemap map = new Treemap(root, 100, 100, new Treemap.Style());
-        map.paint(map.scene(WHOLE), new int[100 * 100]);
-        assertTrue(map.hit(50, 50).isEmpty());
+        Treemap.Layout layout = new Treemap(root, 100, 100, new Treemap.Style())
+                .layout(Treemap.Viewport.WHOLE);
+        assertTrue(layout.cells.isEmpty());
+        assertNull(layout.at(50, 50));
     }
 
     @Test
-    public void everyPixelBelongsToExactlyOneBlock() {
-        Node root = randomTree(2, 3, 30);
-        Treemap.Style style = new Treemap.Style();
-        style.minHeaderWidth = Double.MAX_VALUE;
-        Treemap map = new Treemap(root, 400, 600, style);
-        long covered = 0;
-        for (Treemap.Block block : map.scene(WHOLE).blocks) {
-            long columns = (long) Math.ceil(block.right - 0.5) - (long) Math.ceil(block.left - 0.5);
-            long rows = (long) Math.ceil(block.bottom - 0.5) - (long) Math.ceil(block.top - 0.5);
-            covered += columns * rows;
+    public void everythingIsInsideTheFrameAroundIt() {
+        Treemap.Layout layout = new Treemap(randomTree(2, 3, 30), 1080, 1700, new Treemap.Style())
+                .layout(Treemap.Viewport.WHOLE);
+        int frames = 0;
+        for (Treemap.Cell cell : layout.cells) {
+            Treemap.Cell around = layout.all.get(cell.node.parent);
+            assertTrue(cell.left >= around.left - 1e-6 && cell.top >= around.top - 1e-6);
+            assertTrue(cell.left + cell.width <= around.left + around.width + 1e-6);
+            if (around.framed) assertTrue(cell.top >= around.top + 21 - 1e-6);
+            if (cell.framed) frames++;
         }
-        assertEquals(400 * 600, covered);
+        assertTrue(frames > 5);
     }
 
     @Test
-    public void hitAndLocateAgree() {
-        Node root = randomTree(3, 3, 20);
-        Treemap map = new Treemap(root, 1080, 1700, new Treemap.Style());
-        for (Treemap.Block block : map.scene(WHOLE).blocks) {
-            if (block.node.childCount() > 0) continue;
-            List<Treemap.Block> trail =
-                    map.hit((block.left + block.right) / 2, (block.top + block.bottom) / 2);
-            assertSame(block.node, trail.get(trail.size() - 1).node);
-            Treemap.Block located = map.locate(block.node);
-            assertEquals(block.left, located.left, 1e-6);
-            assertEquals(block.bottom, located.bottom, 1e-6);
+    public void aTapFindsTheBlockUnderIt() {
+        Treemap.Layout layout = new Treemap(randomTree(3, 3, 20), 1080, 1700, new Treemap.Style())
+                .layout(Treemap.Viewport.WHOLE);
+        for (Treemap.Cell cell : layout.cells) {
+            if (cell.framed) {
+                assertSame(cell, layout.at(cell.left + 1, cell.top + 1));
+                assertSame(cell, layout.frameAt(cell.left + 1, cell.top + 1));
+            } else {
+                assertSame(cell, layout.at(cell.left + cell.width / 2, cell.top + cell.height / 2));
+            }
         }
     }
 
     @Test
-    public void zoomingKeepsThingsInPlace() {
+    public void zoomingInRevealsMoreFramesAndSkipsWhatIsOffScreen() {
         Node root = randomTree(4, 3, 20);
         Treemap map = new Treemap(root, 500, 800, new Treemap.Style());
-        Treemap.Scene zoomed = map.scene(new Treemap.Viewport(100, 200, 5));
-        for (Treemap.Block block : zoomed.blocks) {
-            assertTrue(block.right > 100 && block.left < 200 && block.bottom > 200 && block.top < 360);
+        Treemap.Layout zoomed = map.layout(new Treemap.Viewport(100, 200, 5));
+        int near = 0;
+        for (Treemap.Cell cell : zoomed.cells) {
+            assertTrue(cell.left <= 200 && cell.left + cell.width >= 100);
+            assertTrue(cell.top <= 360 && cell.top + cell.height >= 200);
+            if (cell.framed) near++;
         }
-        map.paint(zoomed, new int[500 * 800]);
+        int far = 0;
+        for (Treemap.Cell cell : map.layout(Treemap.Viewport.WHOLE).cells) {
+            if (cell.framed && cell.left <= 200 && cell.left + cell.width >= 100
+                    && cell.top <= 360 && cell.top + cell.height >= 200) far++;
+        }
+        assertTrue(near + " frames after zooming in, " + far + " before", near > far);
+        assertFalse(zoomed.cells.isEmpty());
     }
 }

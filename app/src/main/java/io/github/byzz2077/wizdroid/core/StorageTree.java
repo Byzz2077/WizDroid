@@ -1,9 +1,6 @@
 package io.github.byzz2077.wizdroid.core;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.PriorityQueue;
 
 /**
  * Everything on the phone as one tree whose size is the capacity of the phone.
@@ -97,6 +94,16 @@ public final class StorageTree {
         free.resize(free.size + bytes);
     }
 
+    /** Undoes {@link #removed}. */
+    public void restored(Node node, Node parent) {
+        parent.attach(node);
+        free.resize(Math.max(0, free.size - node.size));
+    }
+
+    public long used() {
+        return capacity.device - free.size;
+    }
+
     /** Free space can be left out, so that the map shows used space only. */
     public void showFree(boolean show) {
         if (show && free.parent == null) root.attach(free);
@@ -130,33 +137,6 @@ public final class StorageTree {
         if (node.parent == files && node.name.equals("Android")) return false;
         return !(node.parent != null && node.parent.parent == files
                 && node.parent.name.equals("Android") && node.kind == Node.Kind.FOLDER);
-    }
-
-    /** The largest files on the phone, largest first, optionally narrowed by type and name. */
-    public List<Node> largestFiles(int limit, FileType type, String nameContains) {
-        String needle = nameContains == null ? "" : nameContains.trim().toLowerCase(Locale.ROOT);
-        PriorityQueue<Node> best = new PriorityQueue<>((a, b) -> Long.compare(a.size, b.size));
-        collect(root, limit, type, needle, best);
-        List<Node> result = new ArrayList<>(best);
-        result.sort((a, b) -> Long.compare(b.size, a.size));
-        return result;
-    }
-
-    private static void collect(
-            Node node, int limit, FileType type, String needle, PriorityQueue<Node> best) {
-        for (int i = 0; i < node.childCount(); i++) {
-            Node child = node.child(i);
-            // Children are sorted, so nothing after this one can make the list either.
-            if (best.size() == limit && child.size <= best.peek().size) return;
-            if (child.isContainer()) {
-                collect(child, limit, type, needle, best);
-            } else if (child.kind == Node.Kind.FILE
-                    && (type == null || child.type == type)
-                    && (needle.isEmpty() || child.name.toLowerCase(Locale.ROOT).contains(needle))) {
-                best.add(child);
-                if (best.size() > limit) best.poll();
-            }
-        }
     }
 
     /** Space used by each type, indexed by {@link FileType#ordinal()}. */

@@ -5,21 +5,23 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import org.junit.Test;
 
 public class StorageTreeTest {
+    static Node file(String name, long size) {
+        return Node.file(name, size, size, 0);
+    }
+
     private static Node files() {
         Node files = Node.mount("Files", "/storage/emulated/0");
         Node download = Node.folder("Download");
-        download.add(Node.file("small.txt", 10));
-        download.add(Node.file("big.mp4", 300));
+        download.add(file("small.txt", 10));
+        download.add(file("big.mp4", 300));
         Node android = Node.folder("Android");
         Node media = Node.folder("media");
-        media.add(Node.file("note.opus", 40));
+        media.add(file("note.opus", 40));
         android.add(media);
         files.add(download);
         files.add(android);
@@ -150,12 +152,17 @@ public class StorageTreeTest {
     }
 
     @Test
-    public void largestFilesCanBeFiltered() {
+    public void aRemovedFileCanBePutBack() {
         StorageTree tree = tree();
-        List<Node> all = tree.largestFiles(2, null, "");
-        assertEquals(Arrays.asList("big.mp4", "note.opus"), Arrays.asList(all.get(0).name, all.get(1).name));
-        assertEquals("note.opus", tree.largestFiles(5, FileType.AUDIO, null).get(0).name);
-        assertEquals(1, tree.largestFiles(5, null, "SMALL").size());
+        Node download = tree.files.find("Download");
+        Node big = download.find("big.mp4");
+        tree.removed(big);
+        tree.restored(big, download);
+        assertEquals(310, download.size);
+        assertEquals("big.mp4", download.child(0).name);
+        assertEquals(400, tree.free.size);
+        assertEquals(2000, tree.root.size);
+        assertEquals("/storage/emulated/0/Download/big.mp4", big.path());
     }
 
     @Test
@@ -164,6 +171,8 @@ public class StorageTreeTest {
         assertEquals("14,6 GB", Sizes.format(14_600_000_000L, Locale.GERMANY));
         assertEquals("256 GB", Sizes.format(256_000_000_000L, Locale.US));
         assertEquals("1.0 MB", Sizes.format(999_900, Locale.US));
+        assertEquals("+1.9 GB".length(), Sizes.change(1_900_000_000L).length());
+        assertTrue(Sizes.change(-5).startsWith("\u2212"));
         assertEquals("999 B", Sizes.format(999, Locale.US));
     }
 }

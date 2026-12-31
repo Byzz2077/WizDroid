@@ -34,14 +34,15 @@ public final class PhoneScanner {
         }
 
         @Override
-        public long stat(String path) {
+        public Node read(String path, String name) {
             try {
                 StructStat stat = Os.lstat(path);
-                if (OsConstants.S_ISDIR(stat.st_mode)) return FileScanner.FOLDER;
-                if (!OsConstants.S_ISREG(stat.st_mode)) return FileScanner.SKIP;
-                return stat.st_blocks > 0 ? stat.st_blocks * 512 : stat.st_size;
+                if (OsConstants.S_ISDIR(stat.st_mode)) return Node.folder(name);
+                if (!OsConstants.S_ISREG(stat.st_mode)) return null;
+                long size = stat.st_blocks > 0 ? stat.st_blocks * 512 : stat.st_size;
+                return Node.file(name, size, stat.st_size, stat.st_mtime);
             } catch (ErrnoException e) {
-                return FileScanner.SKIP;
+                return null;
             }
         }
     };

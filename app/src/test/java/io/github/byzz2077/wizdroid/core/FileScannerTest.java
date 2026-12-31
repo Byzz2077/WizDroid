@@ -19,10 +19,9 @@ public class FileScannerTest {
         }
 
         @Override
-        public long stat(String path) {
-            String name = path.substring(path.lastIndexOf('/') + 1);
-            if (name.equals("f2")) return FileScanner.SKIP;
-            return name.startsWith("d") ? FileScanner.FOLDER : 7;
+        public Node read(String path, String name) {
+            if (name.equals("f2")) return null;
+            return name.startsWith("d") ? Node.folder(name) : Node.file(name, 7, 7, 0);
         }
     };
 

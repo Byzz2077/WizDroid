@@ -4,7 +4,10 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import io.github.byzz2077.wizdroid.core.Snapshot;
 import io.github.byzz2077.wizdroid.core.StorageTree;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Holds the latest scan for as long as the process lives, so that leaving the app and coming back
@@ -16,6 +19,7 @@ public final class ScanStore {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private StorageTree tree;
+    private List<Snapshot> history = new ArrayList<>();
     private PhoneScanner running;
     private boolean failed;
     private Runnable listener;
@@ -29,6 +33,11 @@ public final class ScanStore {
     /** Changes to the tree and reads from other threads must both hold the tree's own lock. */
     public StorageTree tree() {
         return tree;
+    }
+
+    /** Earlier scans and the one that made the current tree, oldest first. */
+    public List<Snapshot> history() {
+        return history;
     }
 
     public boolean isScanning() {
@@ -60,24 +69,33 @@ public final class ScanStore {
     public void start(Context context) {
         if (running != null) return;
         PhoneScanner scanner = new PhoneScanner(context);
+        History saved = new History(context);
         running = scanner;
         failed = false;
         notifyListener();
         new Thread(() -> {
             StorageTree result = null;
+            List<Snapshot> snapshots = new ArrayList<>();
             long started = System.nanoTime();
             try {
-                result = scanner.scan();
+                StorageTree scanned = scanner.scan();
+                saved.add(Snapshot.of(scanned, System.currentTimeMillis() / 1000));
+                snapshots = saved.load();
+                result = scanned;
                 Log.i(TAG, "Scanned " + scanner.files.files.get() + " files in "
                         + (System.nanoTime() - started) / 1_000_000 + " ms");
             } catch (InterruptedException | RuntimeException e) {
                 Log.e(TAG, "Scan failed", e);
             }
             StorageTree finished = result;
+            List<Snapshot> loaded = snapshots;
             main.post(() -> {
                 running = null;
                 failed = finished == null;
-                if (finished != null) tree = finished;
+                if (finished != null) {
+                    tree = finished;
+                    history = loaded;
+                }
                 notifyListener();
             });
         }, "scan").start();

@@ -16,12 +16,10 @@ public final class FileScanner {
         /** Names in a folder, or null when it cannot be read. */
         String[] list(String path);
 
-        /** Size on disk in bytes, {@link #FOLDER} for a folder, or {@link #SKIP} to leave it out. */
-        long stat(String path);
+        /** A new node for a file or folder, or null to leave it out. */
+        Node read(String path, String name);
     }
 
-    public static final long FOLDER = -1;
-    public static final long SKIP = -2;
     private static final int THREADS = 8;
 
     private final Source source;
@@ -57,17 +55,15 @@ public final class FileScanner {
             for (String name : names) {
                 String childPath = path + '/' + name;
                 if (excluded.contains(childPath)) continue;
-                long size = source.stat(childPath);
-                if (size == SKIP) continue;
-                if (size == FOLDER) {
-                    Node child = Node.folder(name);
-                    folder.add(child);
+                Node child = source.read(childPath, name);
+                if (child == null) continue;
+                folder.add(child);
+                if (child.kind == Node.Kind.FOLDER) {
                     openFolders.incrementAndGet();
                     pool.execute(() -> read(child, childPath, pool, openFolders, done));
                 } else {
-                    folder.add(Node.file(name, size));
                     files.incrementAndGet();
-                    bytes.addAndGet(size);
+                    bytes.addAndGet(child.size);
                 }
             }
         } finally {

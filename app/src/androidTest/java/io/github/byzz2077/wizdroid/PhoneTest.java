@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.graphics.Point;
 import android.os.Environment;
 import android.os.SystemClock;
-import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
@@ -32,6 +31,7 @@ import org.junit.runner.RunWith;
 /** Runs on a device prepared by scripts/emulator-test.sh, which grants the permissions and adds files. */
 @RunWith(AndroidJUnit4.class)
 public class PhoneTest {
+    private static final String PACKAGE = "io.github.byzz2077.wizdroid";
     private static final long TIMEOUT = 30_000;
 
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -47,7 +47,7 @@ public class PhoneTest {
     }
 
     private static BySelector id(String name) {
-        return By.res("io.github.byzz2077.wizdroid", name);
+        return By.res(PACKAGE, name);
     }
 
     private UiObject2 find(BySelector selector) {
@@ -66,7 +66,8 @@ public class PhoneTest {
     private void launch() {
         context.startActivity(context.getPackageManager().getLaunchIntentForPackage(context.getPackageName())
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        find(id("usage"));
+        find(id("map"));
+        device.waitForIdle();
     }
 
     private void write(File file, int megabytes) throws IOException {
@@ -102,42 +103,158 @@ public class PhoneTest {
         assertEquals("Growth of the data size", 0, after - before, 8 << 20);
     }
 
-    @Test
-    public void everyScreenWorks() throws Exception {
-        launch();
-        shot("1-map");
-        UiObject2 map = find(id("map"));
+    private void click(String name) {
+        find(id(name)).click();
+    }
 
+    private void rescan() {
+        click("menu");
+        click("rescan");
+        find(id("subtitle"));
+        device.wait(Until.gone(id("progress_count")), TIMEOUT);
+        device.waitForIdle();
+    }
+
+    private void waitUntilGone(File file) {
+        for (long end = SystemClock.uptimeMillis() + TIMEOUT; file.exists() && SystemClock.uptimeMillis() < end; ) {
+            SystemClock.sleep(100);
+        }
+        assertFalse("Still on disk: " + file, file.exists());
+    }
+
+    @Test
+    public void theMapCanBeExplored() {
+        launch();
+        UiObject2 map = find(id("map"));
+        shot("1-map");
         Point centre = map.getVisibleCenter();
         device.click(centre.x, centre.y);
         assertFalse("Nothing is selected", find(id("detail_name")).getText().isEmpty());
-        shot("2-selected");
-        device.pressKeyCode(KeyEvent.KEYCODE_BACK);
-
-        map.pinchOpen(0.7f);
+        shot("2-details");
+        device.pressBack();
+        assertTrue(device.wait(Until.gone(id("detail_name")), TIMEOUT));
+        find(id("map")).pinchOpen(0.7f);
         shot("3-zoomed");
+        click("mode_age");
+        shot("4-age");
 
-        find(id("tab_folders")).click();
-        find(By.text("Files").res("io.github.byzz2077.wizdroid", "name")).click();
+        click("tab_browse");
+        click("browse_folders");
+        find(By.text("Files").res(PACKAGE, "name")).click();
         find(By.text("DCIM"));
-        shot("4-folders");
-        find(id("tab_map")).click();
-        shot("5-files-map");
+        shot("5-folders");
+        find(By.text("DCIM").res(PACKAGE, "name")).longClick();
+        find(id("selection_delete"));
+        click("selection_cancel");
+        assertTrue(device.wait(Until.gone(id("selection_delete")), TIMEOUT));
+    }
 
-        find(id("tab_files")).click();
-        find(By.text("Holiday.mp4"));
-        shot("6-largest");
-
-        find(id("tab_types")).click();
-        shot("7-types");
+    @Test
+    public void filesCanBeFilteredAndFound() {
+        launch();
+        click("tab_browse");
+        click("browse_types");
+        shot("6-types");
         find(By.text(context.getResources().getStringArray(R.array.type_names)[2])).click();
-        find(id("type_filter"));
         assertNotNull(find(By.textEndsWith(".flac")));
+        click("filter");
+        find(id("show_matches"));
+        shot("7-filter");
+        find(By.text(context.getString(R.string.reset))).click();
+        find(id("show_matches"));
+        SystemClock.sleep(500);
+        click("show_matches");
+        find(By.text("Holiday.mp4"));
+        shot("8-files");
+        find(id("search")).setText("conce");
+        find(By.text("Concert.mkv")).click();
+        find(id("action_show")).click();
+        find(id("map"));
+        assertEquals("Concert.mkv", find(id("detail_name")).getText());
+        shot("9-on-map");
+    }
 
-        find(id("tab_map")).click();
-        find(id("menu")).click();
-        find(By.text(context.getString(R.string.about))).click();
-        find(By.textContains("GPL"));
+    @Test
+    public void deletingCanBeUndoneAndIsRealAfterwards() throws Exception {
+        File file = new File(storage, "Download/delete-me.zip");
+        write(file, 700);
+        launch();
+        rescan();
+        click("tab_browse");
+        click("browse_files");
+        find(By.text("delete-me.zip")).click();
+        click("action_delete");
+        shot("10-confirm");
+        click("cancel");
+        assertTrue(device.wait(Until.gone(id("confirm")), TIMEOUT));
+        find(By.text("delete-me.zip")).click();
+        click("action_delete");
+        click("confirm");
+        find(id("snack_action"));
+        shot("11-undo");
+        assertTrue("Deleted before the time to undo was over", file.exists());
+        click("snack_action");
+        find(By.text("delete-me.zip"));
+        SystemClock.sleep(7000);
+        assertTrue("Deleted although it was undone", file.exists());
+
+        find(By.text("delete-me.zip")).click();
+        click("action_delete");
+        click("confirm");
+        assertTrue("Still listed", device.wait(Until.gone(By.text("delete-me.zip")), TIMEOUT));
+        waitUntilGone(file);
+        assertTrue("The folder around it is gone", new File(storage, "Download").isDirectory());
+    }
+
+    @Test
+    public void duplicatesAreFoundAndOnlyTheCopyIsDeleted() throws Exception {
+        File original = new File(storage, "Documents/twin.pdf");
+        File copy = new File(storage, "Download/twin copy.pdf");
+        write(original, 6);
+        SystemClock.sleep(1500);
+        write(copy, 6);
+        launch();
+        rescan();
+        click("tab_clean");
+        shot("12-clean-up");
+        find(By.text(context.getString(R.string.duplicates))).click();
+        find(By.text("twin.pdf"));
+        shot("13-duplicates");
+        click("delete_all");
+        click("confirm");
+        waitUntilGone(copy);
+        assertTrue("The original is gone", original.exists());
+        assertTrue(original.delete());
+    }
+
+    @Test
+    public void growthComparesWithTheLastScan() throws Exception {
+        launch();
+        File file = new File(storage, "Movies/new.mp4");
+        write(file, 90);
+        rescan();
+        click("tab_growth");
+        click("range_last");
+        find(By.text("Movies"));
+        shot("14-growth");
+        find(By.text("Movies")).click();
+        assertEquals("Movies", find(id("detail_name")).getText());
+        shot("15-growth-map");
+        assertTrue(file.delete());
+    }
+
+    @Test
+    public void cachesCanBeClearedInOneGo() throws Exception {
+        write(new File(context.getExternalCacheDir(), "probe.bin"), 40);
+        launch();
+        rescan();
+        click("tab_clean");
+        find(By.text(context.getString(R.string.app_caches))).click();
+        shot("16-caches");
+        if (Platform.clearAllCaches(context) == null) return;
+        click("clear_all_caches");
+        SystemClock.sleep(1500);
+        shot("17-system-dialog");
         device.pressBack();
     }
 
@@ -145,34 +262,24 @@ public class PhoneTest {
     public void startingOverWhileBusyDoesNotCrash() {
         for (int i = 0; i < 6; i++) {
             launch();
-            find(id("tab_files")).click();
+            click("tab_browse");
+            click("tab_clean");
         }
+        click("tab_browse");
         find(By.text("Holiday.mp4"));
     }
 
     @Test
-    public void deletingAFileRemovesItEverywhere() throws Exception {
-        File file = new File(storage, "Download/delete-me.zip");
-        write(file, 700);
+    public void theMenuWorks() {
         launch();
-        find(id("menu")).click();
-        find(By.text(context.getString(R.string.rescan))).click();
-        find(id("tab_files")).click();
-        find(By.text("delete-me.zip")).click();
-        shot("8-delete");
-        find(id("action_delete")).click();
-        find(By.res("android", "button2")).click();
-        assertTrue("Cancelling must keep the file", file.exists());
-        find(id("action_delete")).click();
-        find(By.textContains("cannot be undone"));
-        shot("9-confirm");
-        find(By.res("android", "button1")).click();
-        for (long end = SystemClock.uptimeMillis() + TIMEOUT; file.exists() && SystemClock.uptimeMillis() < end; ) {
-            SystemClock.sleep(100);
-        }
-        assertFalse("The file is still on disk", file.exists());
-        find(id("files_page"));
-        assertTrue("The file is still listed", device.wait(Until.gone(By.text("delete-me.zip")), TIMEOUT));
-        assertTrue("The folder around it is gone", new File(storage, "Download").isDirectory());
+        click("menu");
+        shot("18-menu");
+        click("show_free");
+        SystemClock.sleep(600);
+        click("show_free");
+        SystemClock.sleep(600);
+        click("about");
+        find(By.textContains("GPL"));
+        device.pressBack();
     }
 }

@@ -10,6 +10,8 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.webkit.MimeTypeMap;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Things that can be done with a file or an app, outside of the user interface. */
@@ -26,17 +28,39 @@ final class FileActions {
     /** Opens a file in whichever app handles it. Returns false if there is none. */
     static boolean open(Context context, String path) {
         Uri uri = mediaUri(context, path);
-        if (uri == null) return false;
-        String extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+        return uri != null && start(context, new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, mimeType(path))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    }
+
+    /** Offers files to other apps. Returns false if none of them can be shared. */
+    static boolean share(Context context, List<String> paths) {
+        ArrayList<Uri> uris = new ArrayList<>();
+        for (String path : paths) {
+            Uri uri = mediaUri(context, path);
+            if (uri != null) uris.add(uri);
+        }
+        if (uris.isEmpty()) return false;
+        Intent send = new Intent(Intent.ACTION_SEND_MULTIPLE)
+                .setType(uris.size() == 1 ? mimeType(paths.get(0)) : "*/*")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return start(context, Intent.createChooser(send, null));
+    }
+
+    private static boolean start(Context context, Intent intent) {
         try {
-            context.startActivity(new Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, mime == null ? "*/*" : mime)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            context.startActivity(intent);
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             return false;
         }
+    }
+
+    private static String mimeType(String path) {
+        String extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+        return type == null ? "*/*" : type;
     }
 
     /** Files cannot be handed to other apps by path, only through Android's own index of them. */

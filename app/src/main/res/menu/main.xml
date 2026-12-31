@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/rescan" android:title="@string/rescan" />
-    <item android:id="@+id/show_free" android:checkable="true" android:title="@string/show_free" />
-    <item android:id="@+id/about" android:title="@string/about" />
-</menu>

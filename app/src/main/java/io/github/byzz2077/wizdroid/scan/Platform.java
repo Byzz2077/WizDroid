@@ -1,5 +1,7 @@
 package io.github.byzz2077.wizdroid.scan;
 
+import android.Manifest;
+import android.app.Activity;
 import android.app.AppOpsManager;
 import android.app.usage.StorageStats;
 import android.app.usage.StorageStatsManager;
@@ -7,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.os.Process;
 import android.os.StatFs;
@@ -51,6 +54,24 @@ public final class Platform {
         Intent direct = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, self(context));
         return direct.resolveActivity(context.getPackageManager()) != null
                 ? direct : new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+    }
+
+    /**
+     * Android's own dialog for clearing the cache of every app at once, to be started for a result.
+     * Null on devices that do not have it.
+     */
+    public static Intent clearAllCaches(Context context) {
+        Intent intent = new Intent(StorageManager.ACTION_CLEAR_APP_CACHE);
+        return intent.resolveActivity(context.getPackageManager()) == null ? null : intent;
+    }
+
+    /** Notifications need the user's permission since Android 13. */
+    public static void askForNotifications(Activity activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        String permission = Manifest.permission.POST_NOTIFICATIONS;
+        if (activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[] {permission}, 0);
+        }
     }
 
     private static Uri self(Context context) {

@@ -23,6 +23,11 @@ public final class Sizes {
         return String.format(locale, whole ? "%.0f %s" : "%.1f %s", value, UNITS[unit]);
     }
 
+    /** With a sign, for something that grew or shrank. */
+    public static String change(long bytes) {
+        return (bytes < 0 ? "\u2212" : "+") + format(Math.abs(bytes));
+    }
+
     public static String percent(long part, long whole) {
         double value = whole <= 0 ? 0 : 100.0 * part / whole;
         if (part > 0 && value < 0.1) return String.format(Locale.getDefault(), "< %.1f %%", 0.1);

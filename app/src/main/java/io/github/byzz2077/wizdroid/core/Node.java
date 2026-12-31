@@ -19,6 +19,10 @@ public final class Node {
     public Node parent;
     public long size;
     public int fileCount;
+    /** Files only: exact length in bytes, while {@link #size} is the space taken on disk. */
+    public long length;
+    /** Files only: when the contents last changed, in seconds since 1970. */
+    public long modified;
     /** Largest first once {@link #finish()} has run. */
     private Node[] children = NONE;
     private int childCount;
@@ -43,9 +47,11 @@ public final class Node {
         return new Node(name, Kind.FOLDER, FileType.OTHER, path, null);
     }
 
-    public static Node file(String name, long size) {
+    public static Node file(String name, long size, long length, long modified) {
         Node node = new Node(name, Kind.FILE, FileType.ofFileName(name), null, null);
         node.size = size;
+        node.length = length;
+        node.modified = modified;
         node.fileCount = 1;
         return node;
     }
@@ -177,6 +183,13 @@ public final class Node {
         if (parent == null || (kind != Kind.FILE && kind != Kind.FOLDER)) return null;
         String above = parent.path();
         return above == null ? null : above + '/' + name;
+    }
+
+    /** The largest thing inside, down to a file or a block of space. This node when it is empty. */
+    public Node largestLeaf() {
+        Node node = this;
+        while (node.childCount > 0) node = node.children[0];
+        return node;
     }
 
     /** The app this node is or belongs to, or null. */
