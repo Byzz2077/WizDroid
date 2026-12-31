@@ -59,6 +59,15 @@ public class StorageTreeTest {
     }
 
     @Test
+    public void capacityRoundedInBinaryUnitsIsCorrected() {
+        long data = 234_400_000_000L;
+        assertEquals(256_000_000_000L, new StorageTree.Capacity(256L << 30, data, 0).device);
+        assertEquals(256_000_000_000L, new StorageTree.Capacity(256_000_000_000L, data, 0).device);
+        // Never smaller than the partition that is known to exist.
+        assertEquals(260_000_000_000L, new StorageTree.Capacity(256L << 30, 260_000_000_000L, 0).device);
+    }
+
+    @Test
     public void removingAFileTurnsItIntoFreeSpace() {
         StorageTree tree = tree();
         Node big = tree.files.find("Download").find("big.mp4");

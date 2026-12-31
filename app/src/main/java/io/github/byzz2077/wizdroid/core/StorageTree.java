@@ -20,9 +20,19 @@ public final class StorageTree {
         public final long free;
 
         public Capacity(long device, long dataPartition, long free) {
-            this.device = Math.max(device, dataPartition);
+            this.device = Math.max(asSold(device), dataPartition);
             this.dataPartition = dataPartition;
             this.free = free;
+        }
+
+        /**
+         * Android rounds the capacity up to a power of two. Some versions round in binary units and
+         * report 256 GiB (275 GB) for a phone that has 256 GB.
+         */
+        private static long asSold(long bytes) {
+            long gibibytes = bytes >> 30;
+            boolean rounded = gibibytes << 30 == bytes && Long.bitCount(gibibytes) == 1;
+            return rounded ? gibibytes * 1_000_000_000L : bytes;
         }
     }
 
