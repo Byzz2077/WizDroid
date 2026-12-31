@@ -178,7 +178,7 @@ final class MapScreen extends LinearLayout implements TreemapView.Listener {
     @Override
     public void onTouched(Node node) {
         hideTip();
-        if (!host.isSelecting()) map.select(node);
+        if (!host.isSelecting()) map.select(outlined(node));
     }
 
     @Override
@@ -186,18 +186,24 @@ final class MapScreen extends LinearLayout implements TreemapView.Listener {
         if (host.isSelecting()) host.togglePicked(node); else showDetails(node);
     }
 
+    /** The details of a part are those of its app, so the outline goes around the app as well. */
+    private Node outlined(Node node) {
+        Node app = node.kind == Node.Kind.APP_PART ? node.parent : null;
+        return app == null || app == folder ? node : app;
+    }
+
     /** Opens the details of a node and keeps it visible above them. */
     void showDetails(Node node) {
         host.showDetails(node, false, () -> map.select(null));
         // After the sheet, because replacing one clears the selection that belonged to it.
-        map.select(node);
+        map.select(outlined(node));
         host.sheet().whenLaidOut(() -> {
             int[] place = new int[2];
             frame.getLocationInWindow(place);
             float top = place[1] - frame.getTranslationY();
             host.sheet().getLocationInWindow(place);
             float limit = place[1] + host.sheet().getHeight() - host.sheet().coveredHeight() - dp(12);
-            float bottom = top + map.bottomOf(node);
+            float bottom = top + map.bottomOf(outlined(node));
             lift(Math.min(0, limit - bottom));
         });
     }

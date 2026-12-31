@@ -422,7 +422,10 @@ final class TreemapView extends View {
     // of an app or the size of a file.
 
     private void drawLabel(Canvas canvas, Treemap.Cell cell, int alpha) {
-        toScreen(cell, box);
+        // The label of an app goes on its largest block. In the middle of all of them it would often sit
+        // on a border and look misplaced.
+        boolean plainApp = !cell.framed && cell.node.kind == Node.Kind.APP;
+        toScreen(plainApp ? layout.all.get(cell.node.child(0)) : cell, box);
         float x = (float) box[0];
         float y = (float) box[1];
         float right = x + (float) box[2];
@@ -438,7 +441,7 @@ final class TreemapView extends View {
             return;
         }
         nameText.setShadowLayer(3 * dp, 0, dp / 2, 0x99000000);
-        if (cell.node.kind == Node.Kind.APP) drawAppLabel(canvas, cell.node, x, y, right, bottom);
+        if (plainApp) drawAppLabel(canvas, cell.node, x, y, right, bottom);
         else drawBlockLabel(canvas, cell.node, x, y, right, bottom);
     }
 
@@ -469,7 +472,7 @@ final class TreemapView extends View {
         if (after + sizeText.measureText(size) <= right) canvas.drawText(size, after, baseline, sizeText);
     }
 
-    /** The icon in the middle of an app, with its name below. */
+    /** The icon in the middle of a block, with the name of the app below. */
     private void drawAppLabel(Canvas canvas, Node node, float left, float top, float right, float bottom) {
         float side = Math.min(right - left, bottom - top);
         if (side < 17 * dp) return;
