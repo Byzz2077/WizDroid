@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">WizDroid</string>
+    <string name="source_url" translatable="false">https://github.com/Byzz2077/WizDroid</string>
+
+    <!-- Names of the blocks that are not real files -->
+    <string name="phone">Phone</string>
+    <string name="files">Files</string>
+    <string name="apps">Apps</string>
+    <string name="system_apps">System apps</string>
+    <string name="system">Android system</string>
+    <string name="hidden">Hidden data</string>
+    <string name="free">Free space</string>
+    <string name="app_code">App</string>
+    <string name="app_data">Data</string>
+    <string name="app_cache">Cache</string>
+    <string name="app_media">Media</string>
+
+    <!-- Same order as FileType -->
+    <string-array name="type_names">
+        <item>Videos</item>
+        <item>Images</item>
+        <item>Audio</item>
+        <item>Documents</item>
+        <item>Archives</item>
+        <item>App packages</item>
+        <item>Other files</item>
+        <item>Installed apps</item>
+        <item>App data</item>
+        <item>App cache</item>
+        <item>Android system</item>
+        <item>Hidden data</item>
+        <item>Free space</item>
+    </string-array>
+
+    <string name="about_hidden">Android does not let any app look in here. It can hold the Secure Folder, a work profile, other users and system data.</string>
+    <string name="about_system">Reserved by Android itself.</string>
+    <string name="about_app_data">Private to the app. Android only reveals its size.</string>
+    <string name="about_app_cache">Safe to clear under App info, Storage.</string>
+
+    <string name="tab_map">Map</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_types">Types</string>
+    <string name="largest_files">Largest files</string>
+    <string name="file_types">What the colours mean</string>
+    <string name="usage">%1$s of %2$s used, %3$s free</string>
+    <string name="two_facts">%1$s  ·  %2$s</string>
+    <string name="hint">Tap a block for details. Double-tap to go into a folder. Pinch to zoom.</string>
+    <string name="search">Search all files</string>
+    <string name="active_filter">%1$s  ✕</string>
+    <string name="no_files">No matching files</string>
+
+    <plurals name="files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%,d files</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%,d items</item>
+    </plurals>
+
+    <string name="menu">Menu</string>
+    <string name="rescan">Scan again</string>
+    <string name="show_free">Show free space</string>
+    <string name="about">About</string>
+    <string name="about_title">WizDroid %1$s</string>
+    <string name="about_message">Shows everything on your phone as one map.\n\nFree software under the GPL-3.0-or-later. No ads, no tracking and no internet permission, so nothing it reads can leave your phone.</string>
+    <string name="source_code">Source code</string>
+    <string name="close">Close</string>
+
+    <string name="open_folder">Go in</string>
+    <string name="open_file">Open</string>
+    <string name="select_parent">Select folder</string>
+    <string name="show_on_map">Show on map</string>
+    <string name="delete">Delete</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_title">Delete “%1$s”?</string>
+    <string name="delete_file_message">This frees %1$s and cannot be undone.\n\n%2$s</string>
+    <plurals name="delete_folder_message">
+        <item quantity="one">This deletes the folder with %1$d file, frees %2$s and cannot be undone.\n\n%3$s</item>
+        <item quantity="other">This deletes the folder with all %1$,d files, frees %2$s and cannot be undone.\n\n%3$s</item>
+    </plurals>
+    <string name="freed">%1$s freed</string>
+    <string name="delete_incomplete">Some files could not be deleted. Scanning again.</string>
+    <string name="cannot_open">No app can open this file.</string>
+
+    <string name="setup_title">See what fills your phone</string>
+    <string name="setup_text">WizDroid needs two permissions. It has no internet access, so nothing it sees can leave your phone.</string>
+    <string name="setup_files_title">1. All files access</string>
+    <string name="setup_files_text">To measure your files, and to delete the ones you choose.</string>
+    <string name="setup_sizes_title">2. Usage access</string>
+    <string name="setup_sizes_text">Android only reveals the size of apps to apps with this permission. WizDroid does not read how you use them.</string>
+    <string name="setup_sizes_help">Switch greyed out? Open App info, tap the menu at the top right, choose “Allow restricted settings”, then try again.</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">Allowed</string>
+    <string name="own_app_info">Open App info</string>
+    <string name="skip_sizes">Continue without app sizes</string>
+
+    <string name="scanning">Scanning your phone</string>
+    <string name="scanning_so_far">%1$,d files, %2$s</string>
+    <string name="scan_failed">The scan did not finish.</string>
+    <string name="retry">Try again</string>
+</resources>
