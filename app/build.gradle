@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.byzz2077.wizdroid'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.byzz2077.wizdroid'
+        minSdk 30
+        targetSdk 36
+        versionCode 6
+        versionName '0.3.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    signingConfigs {
+        // Public on purpose, see signing/README.md.
+        preview {
+            storeFile rootProject.file('signing/preview.keystore')
+            storePassword 'android'
+            keyAlias 'preview'
+            keyPassword 'android'
+        }
+        if (System.getenv('SIGNING_KEYSTORE')) {
+            official {
+                storeFile file(System.getenv('SIGNING_KEYSTORE'))
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias System.getenv('SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.preview
+        }
+        release {
+            signingConfig signingConfigs.findByName('official') ?: signingConfigs.preview
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The dependency list Google Play asks for is encrypted, so nobody else could check it.
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
+    }
+
+    lint {
+        abortOnError true
+        textReport true
+    }
+}
+
+// The app itself has no dependencies. These are for tests only.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+}

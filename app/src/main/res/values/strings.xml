@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">WizDroid</string>
+    <string name="source_url" translatable="false">https://github.com/Byzz2077/WizDroid</string>
+
+    <!-- Names of the blocks that are not real files -->
+    <string name="phone">Phone</string>
+    <string name="files">Files</string>
+    <string name="apps">Apps</string>
+    <string name="system_apps">System apps</string>
+    <string name="system">Android system</string>
+    <string name="hidden">Hidden data</string>
+    <string name="free">Free space</string>
+    <string name="app_code">App</string>
+    <string name="app_data">Data</string>
+    <string name="app_cache">Cache</string>
+    <string name="app_media">Media</string>
+
+    <!-- Same order as FileType -->
+    <string-array name="type_names">
+        <item>Videos</item>
+        <item>Images</item>
+        <item>Audio</item>
+        <item>Documents</item>
+        <item>Archives</item>
+        <item>App packages</item>
+        <item>Other files</item>
+        <item>Installed apps</item>
+        <item>App data</item>
+        <item>App cache</item>
+        <item>Android system</item>
+        <item>Hidden data</item>
+        <item>Free space</item>
+    </string-array>
+
+    <string name="about_hidden">Android does not let any app look in here. It can hold the Secure Folder, a work profile, other users and system data.</string>
+    <string name="about_system">Reserved by Android itself.</string>
+
+    <!-- Tabs and titles -->
+    <string name="map">Map</string>
+    <string name="browse">Browse</string>
+    <string name="clean_up">Clean up</string>
+    <string name="growth">Growth</string>
+    <string name="what_grew">What grew</string>
+    <string name="folders">Folders</string>
+    <string name="files_tab">Files</string>
+    <string name="types">Types</string>
+
+    <!-- Used all over -->
+    <string name="two_facts">%1$s, %2$s</string>
+    <string name="name_and_size">%1$s %2$s</string>
+    <string name="of_the_phone">%1$s of the phone</string>
+    <string name="of_the_app">%1$s of the app</string>
+    <string name="count">%,d</string>
+    <string name="top_folder">Files</string>
+    <string name="back">Back</string>
+    <string name="menu">Menu</string>
+    <string name="search">Search files</string>
+    <string name="filter">Filter</string>
+    <string name="share">Share</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="keep">Keep</string>
+    <string name="undo">Undo</string>
+    <string name="selected">Selected</string>
+    <string name="not_selected">Not selected</string>
+    <plurals name="files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%,d files</item>
+    </plurals>
+
+    <!-- Map -->
+    <string name="map_description">Map of the storage. Every block is a file, sized by the space it takes.</string>
+    <string name="tip">Tap a block, double-tap to go in, pinch to zoom</string>
+    <string name="free_of">%1$s free of %2$s</string>
+    <string name="file_type">File type</string>
+    <string name="age">Age</string>
+    <string name="age_new">New</string>
+    <string name="age_old">2 years and older</string>
+    <string name="growth_shrank">Shrank</string>
+    <string name="growth_grew">Grew</string>
+    <string name="growth_needs_history">There is nothing to compare with yet. Scan again later.</string>
+
+    <!-- Details -->
+    <string name="grew_by">Grew by %1$s since %2$s</string>
+    <string name="shrank_by">Shrank by %1$s since %2$s</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="clear_cache_hint">Tap Storage, then Clear cache</string>
+    <string name="go_in">Go in</string>
+    <string name="open">Open</string>
+    <string name="folder">Folder</string>
+    <string name="on_map">On the map</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="app_info">App info</string>
+    <string name="cannot_open">No app can open this file.</string>
+    <string name="cannot_share">These files cannot be shared.</string>
+
+    <!-- Browse -->
+    <string name="empty_folder">This folder is empty</string>
+    <string name="no_matches">No files match. Try fewer filters.</string>
+    <string name="largest_first">Largest first</string>
+    <string name="oldest_first">Oldest first</string>
+    <string name="newest_first">Newest first</string>
+    <string name="over">Over %1$s</string>
+    <string name="older_than_value">Older than %1$s</string>
+    <string name="filter_files">Filter files</string>
+    <string name="larger_than">Larger than</string>
+    <string name="older_than">Older than</string>
+    <string name="any_size">Any size</string>
+    <string name="any_age">Any age</string>
+    <string name="age_1_month">1 month</string>
+    <string name="age_3_months">3 months</string>
+    <string name="age_6_months">6 months</string>
+    <string name="age_1_year">1 year</string>
+    <string name="age_2_years">2 years</string>
+    <string name="reset">Reset</string>
+    <string name="show_matches">Show %1$,d, %2$s</string>
+    <string name="watch">Keep an eye on this</string>
+    <string name="watch_detail">Tell me when it passes %1$s</string>
+    <string name="watch_channel">Saved filter</string>
+    <string name="watch_title">Your filter has reached %1$s</string>
+    <plurals name="watch_text">
+        <item quantity="one">%d file matches it now.</item>
+        <item quantity="other">%,d files match it now.</item>
+    </plurals>
+
+    <!-- Clean up -->
+    <string name="clean_up_text">You choose what goes</string>
+    <string name="could_free">You could free</string>
+    <string name="app_caches">App caches</string>
+    <string name="duplicates">Duplicates</string>
+    <string name="forgotten">Big and forgotten</string>
+    <string name="forgotten_text">Over %1$s, older than 1 year</string>
+    <string name="trash">Trash</string>
+    <string name="installers">Installers</string>
+    <string name="all_clear">All clear</string>
+    <string name="nothing_left">Nothing left to clean up here</string>
+    <string name="comparing">Comparing files</string>
+    <string name="comparing_text">Comparing files. This can take a minute.</string>
+    <string name="caches_text">Temporary files that apps rebuild when they need them. Tap an app to open its settings, then Storage and Clear cache.</string>
+    <string name="caches_text_all">Temporary files that apps rebuild when they need them. Clear all of them at once, or tap an app to open its settings.</string>
+    <string name="clear_all_caches">Clear all caches</string>
+    <string name="duplicates_text">These files have exactly the same contents. Tap a copy to keep it.</string>
+    <string name="keep_oldest">Keep oldest</string>
+    <string name="keep_newest">Keep newest</string>
+    <string name="identical">%1$d identical files</string>
+    <string name="delete_all">Delete all, free %1$s</string>
+    <plurals name="apps_with_cache">
+        <item quantity="one">%2$s</item>
+        <item quantity="other">%2$s and %1$d apps in total</item>
+    </plurals>
+    <plurals name="copies">
+        <item quantity="one">%d extra copy</item>
+        <item quantity="other">%,d extra copies</item>
+    </plurals>
+    <plurals name="delete_copies">
+        <item quantity="one">Delete %1$d copy, free %2$s</item>
+        <item quantity="other">Delete %1$,d copies, free %2$s</item>
+    </plurals>
+
+    <!-- Growth -->
+    <string name="last_scan">Last scan</string>
+    <string name="days_7">7 days</string>
+    <string name="days_30">30 days</string>
+    <string name="since">Since %1$s</string>
+    <string name="now">Now</string>
+    <string name="used_on">%1$s: %2$s used</string>
+    <string name="growth_hint">Tap one to see it on the map</string>
+    <string name="in_total">%1$s in total</string>
+    <string name="not_visible">Not visible to apps</string>
+    <string name="nothing_changed">Nothing has changed</string>
+    <string name="no_history">This was the first scan, so there is nothing to compare with yet.\n\nWizDroid scans once a day while the phone is charging. Come back tomorrow, or scan again later from the menu.</string>
+
+    <!-- Selecting and deleting -->
+    <string name="selected_count">%1$d selected</string>
+    <string name="cancel_selection">Cancel selection</string>
+    <string name="delete_one">Delete %1$s?</string>
+    <string name="delete_text">This frees %1$s in %2$s. You have a few seconds to undo it. After that it is gone for good.</string>
+    <string name="freed">%1$s freed</string>
+    <string name="delete_incomplete">Some files could not be deleted. Scanning again.</string>
+    <plurals name="delete_many">
+        <item quantity="one">Delete %d item?</item>
+        <item quantity="other">Delete %d items?</item>
+    </plurals>
+
+    <!-- Menu and settings -->
+    <string name="rescan">Scan again</string>
+    <string name="last_scan_at">Last scan: %1$s</string>
+    <string name="settings">Settings</string>
+    <string name="previews">Previews on the map</string>
+    <string name="previews_text">Photos and videos instead of plain blocks</string>
+    <string name="show_free">Show free space</string>
+    <string name="show_free_text">As a block of its own on the map</string>
+    <string name="daily_scan">Daily scan</string>
+    <string name="daily_scan_text">While charging, to see what grows</string>
+    <string name="about">About</string>
+    <string name="version">Version %1$s</string>
+    <string name="about_title">WizDroid %1$s</string>
+    <string name="about_text">Shows everything on your phone as one map.\n\nFree software under the GPL-3.0-or-later. No ads, no tracking and no internet permission, so nothing it reads can leave your phone.</string>
+    <string name="source_code">Source code</string>
+
+    <!-- First start -->
+    <string name="setup_title">See what fills your phone</string>
+    <string name="setup_text">WizDroid needs two permissions. It has no internet access, so nothing it sees can leave your phone.</string>
+    <string name="setup_files_title">1. All files access</string>
+    <string name="setup_files_text">To measure your files, and to delete the ones you choose.</string>
+    <string name="setup_sizes_title">2. Usage access</string>
+    <string name="setup_sizes_text">Android only reveals the size of apps to apps with this permission. WizDroid does not read how you use them.</string>
+    <string name="setup_sizes_help">Switch greyed out? Open App info, tap the menu at the top right, choose “Allow restricted settings”, then try again.</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">Allowed</string>
+    <string name="own_app_info">Open App info</string>
+    <string name="skip_sizes">Continue without app sizes</string>
+
+    <string name="scanning_so_far">files read, %1$s</string>
+    <string name="scan_failed">The scan did not finish.</string>
+    <string name="retry">Try again</string>
+</resources>
